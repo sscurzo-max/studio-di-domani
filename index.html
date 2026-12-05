@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Lo studio di domani</title>
+<style>
+  :root {
+    --bg: #0f1724; --bg2: #16213a; --card: #1b2944; --line: #2c3d60;
+    --text: #eef2f8; --muted: #9fb0cc; --gold: #d8b26a; --gold2: #f3d9a4;
+    --ok: #5fc59b; --red: #ff6b6b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background: radial-gradient(1200px 700px at 80% -10%, #24365e 0%, transparent 60%),
+                radial-gradient(900px 600px at -10% 110%, #2a2340 0%, transparent 55%), var(--bg);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+  .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  #progress { position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(255,255,255,.06); z-index: 10; }
+  #bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--gold2)); transition: width .5s ease; border-radius: 0 4px 4px 0; }
+  #wrap { max-width: 640px; margin: 0 auto; padding: 56px 22px 120px; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+  .screen { display: none; animation: rise .55s cubic-bezier(.2,.8,.2,1); }
+  .screen.on { display: block; }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  .kicker { color: var(--gold); letter-spacing: .14em; text-transform: uppercase; font-size: 12px; font-weight: 600; margin-bottom: 14px; }
+  h1 { font-size: 40px; line-height: 1.1; margin: 0 0 18px; font-weight: 600; }
+  h2 { font-size: 27px; line-height: 1.25; margin: 0 0 10px; font-weight: 600; }
+  p.lead { color: var(--muted); font-size: 18px; line-height: 1.55; margin: 0 0 14px; }
+  .hint { color: var(--muted); font-size: 15px; line-height: 1.5; margin: 0 0 22px; }
+  .seal { width: 74px; height: 74px; border-radius: 50%; border: 1.5px solid var(--gold); display: grid; place-items: center; margin-bottom: 26px; color: var(--gold); font-size: 30px; box-shadow: 0 0 0 8px rgba(216,178,106,.07); }
+  .btn { appearance: none; border: 0; border-radius: 14px; padding: 16px 26px; font-size: 17px; font-weight: 600; cursor: pointer; transition: transform .15s, opacity .2s, background .2s; }
+  .btn:active { transform: scale(.97); }
+  .btn.gold { background: linear-gradient(135deg, var(--gold), var(--gold2)); color: #1a1408; }
+  .btn.ghost { background: transparent; color: var(--muted); padding: 16px 12px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; gap: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 20px; }
+  .chip { border: 1px solid var(--line); background: var(--bg2); color: var(--text); border-radius: 999px; padding: 10px 16px; font-size: 15px; cursor: pointer; transition: all .2s; user-select: none; }
+  .chip.sel { border-color: var(--gold); background: rgba(216,178,106,.16); color: var(--gold2); }
+  textarea { width: 100%; min-height: 120px; resize: vertical; border-radius: 14px; border: 1px solid var(--line); background: var(--bg2); color: var(--text); font: inherit; font-size: 17px; line-height: 1.5; padding: 14px 16px; outline: none; transition: border .2s; }
+  textarea:focus { border-color: var(--gold); }
+  textarea::placeholder { color: #6f809e; }
+  .voice { margin-top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; align-items: center; gap: 16px; }
+  .mic { flex: none; width: 64px; height: 64px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; background: linear-gradient(135deg, var(--gold), var(--gold2)); position: relative; }
+  .mic svg { width: 28px; height: 28px; }
+  .mic.rec { background: var(--red); }
+  .mic.rec::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--red); animation: pulse 1.4s infinite; }
+  @keyframes pulse { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.35); opacity: 0; } }
+  .vbody { flex: 1; min-width: 0; }
+  .vlabel { font-size: 15px; color: var(--muted); margin-bottom: 6px; }
+  canvas.wave { width: 100%; height: 38px; display: block; }
+  .clip { display: none; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .clip audio { height: 36px; max-width: 100%; }
+  .tiny { appearance: none; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 10px; padding: 7px 12px; font-size: 14px; cursor: pointer; }
+  .who { display: flex; gap: 12px; margin: 8px 0 6px; }
+  .who .chip { flex: 1; text-align: center; padding: 16px; font-size: 17px; }
+  .count { color: var(--muted); font-size: 14px; }
+  .check { width: 96px; height: 96px; margin-bottom: 26px; }
+  .check circle { stroke: var(--ok); stroke-width: 3; fill: none; stroke-dasharray: 290; stroke-dashoffset: 290; animation: draw 1s ease forwards; }
+  .check path { stroke: var(--ok); stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60; animation: draw .6s .8s ease forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .err { color: var(--red); font-size: 15px; margin-top: 14px; display: none; line-height: 1.5; }
+  .sending { display: none; color: var(--muted); margin-top: 16px; font-size: 15px; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); margin-right: 4px; animation: blink 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: .2s; } .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+  .summary { margin: 6px 0 0; padding: 0; list-style: none; }
+  .summary li { display: flex; gap: 10px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+  .summary li b { color: var(--text); font-weight: 500; flex: 1; }
+  .summary .y { color: var(--ok); } .summary .n { color: #6f809e; }
+  @media (max-width: 480px) { h1 { font-size: 33px; } h2 { font-size: 23px; } }
+  .list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .item { display: flex; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; cursor: pointer; transition: transform .15s, border .2s; animation: rise .5s both; }
+  .item:hover { border-color: var(--gold); }
+  .item:active { transform: scale(.98); }
+  .item .ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; border: 1.5px solid var(--gold); color: var(--gold); }
+  .item.done .ic { border-color: var(--ok); color: var(--ok); background: rgba(95,197,155,.1); }
+  .item .tx { flex: 1; min-width: 0; }
+  .item .k { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+  .item .t { font-size: 16px; line-height: 1.35; }
+  .item.done .t { color: var(--muted); }
+  .badge { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1a1408; background: linear-gradient(135deg, var(--gold), var(--gold2)); border-radius: 999px; padding: 4px 9px; }
+  .sec { font-size: 13px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin: 26px 0 10px; }
+  .empty { color: var(--muted); font-size: 16px; line-height: 1.55; background: var(--bg2); border: 1px dashed var(--line); border-radius: 16px; padding: 18px; }
+  .loading { color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="progress"><div id="bar"></div></div>
+<div id="wrap">
+
+  <section class="screen" id="s-intro">
+    <div class="seal serif">§</div>
+    <div class="kicker">Lo studio di domani</div>
+    <h1 class="serif">Ciao Andrea.</h1>
+    <p class="lead">Prima di proporti come portare l'AI nello studio, ho bisogno di capire come lavorate oggi.</p>
+    <p class="lead">Qui trovi le mie domande. Rispondi come ti viene più comodo: scrivendo, oppure lasciando un vocale. Una alla volta, quando hai tempo.</p>
+    <p class="hint">Nel tempo ne aggiungerò di nuove: quando succede te lo scrivo su WhatsApp, con questo stesso link.</p>
+    <div class="nav"><span></span><button class="btn gold" onclick="toWho()">Cominciamo</button></div>
+  </section>
+
+  <section class="screen" id="s-who">
+    <div class="kicker">Prima di tutto</div>
+    <h2 class="serif">Chi sta rispondendo?</h2>
+    <p class="hint">Lo chiedo una volta sola. Se cambia, lo trovi in fondo alla lista.</p>
+    <div class="who chips" id="who">
+      <span class="chip">Andrea</span><span class="chip">Simone</span><span class="chip">Tutti e due</span>
+    </div>
+  </section>
+
+  <section class="screen" id="s-list">
+    <div class="kicker">Lo studio di domani</div>
+    <h2 class="serif" id="list-title">Le domande</h2>
+    <p class="hint" id="list-hint"></p>
+    <div id="list"><p class="loading"><span class="dot"></span><span class="dot"></span><span class="dot"></span></p></div>
+    <p class="hint" style="margin-top:26px">Risponde: <span id="who-now"></span> · <a href="#" onclick="toWho(); return false" style="color:var(--gold)">cambia</a></p>
+  </section>
+
+  <section class="screen" id="s-q">
+    <div class="kicker" id="q-kicker"></div>
+    <h2 class="serif" id="q-title"></h2>
+    <p class="hint" id="q-hint"></p>
+    <div class="chips" id="q-chips"></div>
+    <textarea id="q-text" placeholder="Scrivi qui, oppure lascia un vocale qui sotto"></textarea>
+    <div class="voice" id="voice">
+      <button class="mic" type="button" aria-label="Registra" id="mic"></button>
+      <div class="vbody">
+        <div class="vlabel" id="vlabel">Tocca il microfono per lasciare un vocale</div>
+        <canvas class="wave" id="wave" width="600" height="76"></canvas>
+        <div class="clip" id="clip"><audio controls id="player"></audio><button class="tiny" type="button" id="redo">Rifai</button><button class="tiny" type="button" id="del">Cancella</button></div>
+      </div>
+    </div>
+    <div class="sending" id="sending"><span class="dot"></span><span class="dot"></span><span class="dot"></span> <span id="sendmsg">Invio in corso</span></div>
+    <div class="err" id="err"></div>
+    <div class="nav"><button class="btn ghost" id="backbtn" onclick="toList()">Tutte le domande</button><button class="btn gold" id="sendbtn" onclick="send()">Invia la risposta</button></div>
+  </section>
+
+  <section class="screen" id="s-sent">
+    <svg class="check" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><path d="M30 52 l14 14 l27 -30"/></svg>
+    <div class="kicker">Ricevuto</div>
+    <h1 class="serif">Grazie.</h1>
+    <p class="lead" id="sent-msg"></p>
+    <div class="nav"><span></span><button class="btn gold" id="nextbtn"></button></div>
+  </section>
+
+</div>
+
+<script>
+// Indirizzo dello script Google che dà le domande e riceve le risposte. Vuoto = anteprima locale.
+const SAVE_URL = "https://script.google.com/macros/s/AKfycbyp4XdgsU35lcK9fAdsMMC8oudDHPrAg5ku7v4qPmqp9-p8t3i4ZliFrpHst-F5f_zUzA/exec";
+
+// Usate solo in anteprima: online le domande arrivano dal foglio Google.
+const PREVIEW_QUESTIONS = [
+  { id: "documenti", kicker: "I documenti", q: "Con che documenti lavorate ogni giorno?", hint: "Seleziona quelli che usate di più e, se vuoi, aggiungi un dettaglio.", chips: ["Word", "PDF", "Scansioni", "Email", "PEC", "Fogli Excel", "Foto", "Altro"] },
+  { id: "pratiche", kicker: "L'archivio", q: "Dove stanno oggi le pratiche?", hint: "Sul Mac, sull'iMac, su un disco, su Dropbox o Google Drive, su un gestionale? E fate già un backup?", chips: ["iMac dello studio", "Portatile", "Disco esterno", "Dropbox", "Google Drive", "OneDrive", "Gestionale", "Non so"] },
+  { id: "sentenze", kicker: "La ricerca", q: "Come cercate le sentenze oggi?", hint: "Quale banca dati usate e come ci lavorate. Ci serve perché la ricerca di Claude su internet non entra nelle banche dati a pagamento.", chips: ["DeJure", "One Legale", "Italgiure", "Google", "Altra banca dati"] },
+  { id: "grokbot", kicker: "Grok Bot", q: "Come usate Grok Bot oggi?", hint: "Per cosa lo usate, chi lo usa e con quale abbonamento.", chips: ["X Premium", "SuperGrok", "Cursor", "Non so"] },
+  { id: "privacy", kicker: "I dati dei clienti", q: "In Grok Bot ci mettete documenti dei clienti?", hint: "E sapete se la Privacy Mode è attiva? Se non lo sai, va benissimo: lo controlliamo insieme.", chips: ["Sì", "No", "A volte", "Privacy Mode attiva", "Privacy Mode non so"] },
+  { id: "tempo", kicker: "Il tempo", q: "Quali lavori vi portano via più tempo?", hint: "Quelli che vorreste far fare all'AI per primi. Più sei concreto, meglio è: un esempio vale più di una categoria.", chips: ["Bozze di atti", "Ricerca giurisprudenza", "Lettere e diffide", "Riassunti di fascicoli", "Scadenze", "Email ai clienti"] },
+  { id: "tecnico", kicker: "La parte tecnica", q: "Chi nello studio se la cava con l'informatica?", hint: "Avete un tecnico di fiducia che vi segue i computer?", chips: ["Io", "Simone", "Un tecnico esterno", "Nessuno"] },
+  { id: "altro", kicker: "Per finire", q: "C'è altro che vuoi dirmi?", hint: "Dubbi, paure, cose che hai visto fare ad altri studi, idee. Qui va bene tutto.", chips: [] }
+];
+
+const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="#1a1408" stroke-width="2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>';
+const STOP = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#fff"/></svg>';
+const $ = id => document.getElementById(id);
+const STORE = "studio-domani-v2";
+const state = JSON.parse(localStorage.getItem(STORE) || "{}");
+state.drafts = state.drafts || {}; state.done = state.done || [];
+function save() { localStorage.setItem(STORE, JSON.stringify(state)); }
+
+let QUESTIONS = [], ANSWERED = new Set(), cur = null, audio = null;
+
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("on"));
+  $(id).classList.add("on");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  updateBar();
+}
+function updateBar() {
+  const n = QUESTIONS.length, d = QUESTIONS.filter(q => ANSWERED.has(q.id)).length;
+  $("bar").style.width = n ? (d / n * 100) + "%" : "0";
+}
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+// ---------- Avvio ----------
+async function load() {
+  try {
+    if (SAVE_URL) {
+      const r = await fetch(SAVE_URL + "?action=questions&t=" + Date.now(), { credentials: "omit", redirect: "follow" });
+      const j = await r.json(); if (!j.ok) throw new Error(j.error);
+      QUESTIONS = j.questions; ANSWERED = new Set(j.answered);
+    } else {
+      QUESTIONS = PREVIEW_QUESTIONS; ANSWERED = new Set(state.done);
+    }
+  } catch (e) {
+    $("list").innerHTML = '<p class="empty">Non riesco a caricare le domande. Controlla la connessione e ricarica la pagina.</p>';
+    QUESTIONS = [];
+  }
+  renderList();
+}
+function toWho() {
+  show("s-who");
+  document.querySelectorAll("#who .chip").forEach(c => c.classList.toggle("sel", c.textContent === state.chi));
+}
+document.querySelectorAll("#who .chip").forEach(c => c.onclick = () => {
+  document.querySelectorAll("#who .chip").forEach(o => o.classList.remove("sel"));
+  c.classList.add("sel"); state.chi = c.textContent; state.seen = true; save();
+  setTimeout(toList, 350);
+});
+function toList() { stopRec(); renderList(); show("s-list"); }
+
+function renderList() {
+  $("who-now").textContent = state.chi || "";
+  if (!QUESTIONS.length) return;
+  const open = QUESTIONS.filter(q => !ANSWERED.has(q.id)).sort((a, b) => isNew(b) - isNew(a)), done = QUESTIONS.filter(q => ANSWERED.has(q.id));
+  $("list-title").textContent = open.length ? (open.length === 1 ? "C'è una domanda per te" : `Ci sono ${open.length} domande per te`) : "Per ora è tutto";
+  $("list-hint").textContent = open.length ? "Tocca una domanda per rispondere. L'ordine lo scegli tu." : "Hai risposto a tutto. Quando ci saranno domande nuove te lo scrivo su WhatsApp.";
+  const item = (q, i, isDone) => `<li class="item ${isDone ? "done" : ""}" style="animation-delay:${i * 60}ms" onclick="openQ('${q.id}')">
+      <span class="ic">${isDone ? "✓" : (state.drafts[q.id] ? "…" : "?")}</span>
+      <span class="tx"><div class="k">${esc(q.kicker || "")}</div><div class="t">${esc(q.q)}</div></span>
+      ${!isDone && isNew(q) ? '<span class="badge">Nuova</span>' : ""}</li>`;
+  let h = "";
+  if (open.length) h += `<ul class="list">${open.map((q, i) => item(q, i, false)).join("")}</ul>`;
+  if (done.length) h += `<div class="sec">Già risposte · ${done.length}</div><ul class="list">${done.map((q, i) => item(q, i + open.length, true)).join("")}</ul>`;
+  $("list").innerHTML = h;
+  updateBar();
+}
+function isNew(q) {
+  if (!state.firstSeen) return false;
+  return !!(q.added && q.added > state.firstSeen);
+}
+
+// ---------- Una domanda ----------
+function openQ(id) {
+  cur = QUESTIONS.find(q => q.id === id); if (!cur) return;
+  const d = state.drafts[id] || {};
+  $("q-kicker").textContent = (ANSWERED.has(id) ? "Già risposta · " : "") + (cur.kicker || "");
+  $("q-title").textContent = cur.q;
+  $("q-hint").textContent = ANSWERED.has(id) ? "Se vuoi aggiungere qualcosa, scrivi o registra qui sotto e invia di nuovo." : (cur.hint || "");
+  $("q-chips").innerHTML = cur.chips.map(c => `<span class="chip ${(d.chips || []).includes(c) ? "sel" : ""}">${esc(c)}</span>`).join("");
+  $("q-chips").style.display = cur.chips.length ? "flex" : "none";
+  $("q-chips").querySelectorAll(".chip").forEach(ch => ch.onclick = () => { ch.classList.toggle("sel"); draft(); });
+  $("q-text").value = d.text || "";
+  $("err").style.display = "none";
+  $("sendbtn").disabled = false; $("backbtn").disabled = false;
+  clearAudioUI(); audio = null;
+  getAudio(id).then(a => { if (a && cur && cur.id === id) setAudio(a.blob, a.secs); });
+  show("s-q");
+}
+$("q-text").oninput = draft;
+function draft() {
+  if (!cur) return;
+  state.drafts[cur.id] = { text: $("q-text").value, chips: [...$("q-chips").querySelectorAll(".chip.sel")].map(c => c.textContent) };
+  save();
+}
+
+// ---------- Vocale ----------
+let rec = null, chunks = [], stream = null, actx = null, raf = null, t0 = 0, timer = null;
+$("mic").innerHTML = MIC;
+function pickMime() {
+  for (const m of ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"])
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+  return "";
+}
+function stopRec() { if (rec && rec.state === "recording") rec.stop(); }
+$("mic").onclick = async () => {
+  if (rec && rec.state === "recording") { rec.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { $("vlabel").textContent = "Questo browser non registra vocali. Scrivi pure nel campo sopra."; return; }
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { $("vlabel").textContent = "Serve il permesso al microfono. Se l'hai negato, riattivalo nelle impostazioni del browser."; return; }
+  const mime = pickMime(), qid = cur.id;
+  rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); chunks = [];
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    const secs = Math.round((Date.now() - t0) / 1000);
+    const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+    stream.getTracks().forEach(t => t.stop()); cancelAnimationFrame(raf); clearInterval(timer);
+    if (actx) { actx.close(); actx = null; }
+    $("mic").classList.remove("rec"); $("mic").innerHTML = MIC;
+    putAudio(qid, blob, secs);
+    if (cur && cur.id === qid) setAudio(blob, secs);
+    state.drafts[qid] = state.drafts[qid] || {}; save();
+  };
+  rec.start(1000); t0 = Date.now();
+  $("mic").classList.add("rec"); $("mic").innerHTML = STOP; $("clip").style.display = "none"; $("wave").style.display = "block";
+  timer = setInterval(() => $("vlabel").textContent = "Sto registrando… " + fmt((Date.now() - t0) / 1000) + "  ·  tocca per fermare", 250);
+  drawWave($("wave"), stream);
+};
+function setAudio(blob, secs) {
+  if (audio) URL.revokeObjectURL(audio.url);
+  audio = { blob, secs, url: URL.createObjectURL(blob) };
+  $("player").src = audio.url; $("clip").style.display = "flex"; $("wave").style.display = "none";
+  $("vlabel").textContent = "Vocale registrato (" + fmt(secs) + "). Puoi ascoltarlo, rifarlo o cancellarlo.";
+}
+function clearAudioUI() {
+  $("clip").style.display = "none"; $("wave").style.display = "block";
+  $("wave").getContext("2d").clearRect(0, 0, 600, 76);
+  $("vlabel").textContent = "Tocca il microfono per lasciare un vocale";
+}
+$("redo").onclick = () => { $("del").onclick(); $("mic").click(); };
+$("del").onclick = () => { if (audio) URL.revokeObjectURL(audio.url); audio = null; delAudio(cur.id); clearAudioUI(); };
+function fmt(s) { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function drawWave(canvas, stream) {
+  const ctx = canvas.getContext("2d");
+  try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  const an = actx.createAnalyser(); an.fftSize = 256;
+  actx.createMediaStreamSource(stream).connect(an);
+  const data = new Uint8Array(an.frequencyBinCount), bars = 48;
+  (function loop() {
+    an.getByteFrequencyData(data);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const w = canvas.width / bars;
+    for (let i = 0; i < bars; i++) {
+      const v = data[Math.floor(i * data.length / bars / 1.6)] / 255, h = Math.max(4, v * canvas.height);
+      const g = ctx.createLinearGradient(0, 0, 0, canvas.height); g.addColorStop(0, "#f3d9a4"); g.addColorStop(1, "#d8b26a");
+      ctx.fillStyle = g; ctx.fillRect(i * w + 2, (canvas.height - h) / 2, w - 4, h);
+    }
+    raf = requestAnimationFrame(loop);
+  })();
+}
+
+// I vocali non ancora inviati restano nel browser (IndexedDB).
+let db = null;
+const dbReady = new Promise(res => {
+  try {
+    const r = indexedDB.open("studio-domani", 2);
+    r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains("audio")) r.result.createObjectStore("audio"); };
+    r.onsuccess = () => { db = r.result; res(); };
+    r.onerror = () => res();
+  } catch (e) { res(); }
+});
+function putAudio(k, blob, secs) { if (db) db.transaction("audio", "readwrite").objectStore("audio").put({ blob, secs }, k); }
+function delAudio(k) { if (db) db.transaction("audio", "readwrite").objectStore("audio").delete(k); }
+function getAudio(k) {
+  return dbReady.then(() => new Promise(res => {
+    if (!db) return res(null);
+    const r = db.transaction("audio").objectStore("audio").get(k);
+    r.onsuccess = () => res(r.result || null); r.onerror = () => res(null);
+  }));
+}
+
+// ---------- Invio ----------
+function b64(blob) { return new Promise(r => { const f = new FileReader(); f.onload = () => r(String(f.result).split(",")[1]); f.readAsDataURL(blob); }); }
+async function post(obj) {
+  const r = await fetch(SAVE_URL, { method: "POST", body: JSON.stringify(obj), headers: { "Content-Type": "text/plain;charset=utf-8" }, credentials: "omit", redirect: "follow" });
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || "errore");
+  return j;
+}
+async function send() {
+  stopRec();
+  const chips = [...$("q-chips").querySelectorAll(".chip.sel")].map(c => c.textContent), text = $("q-text").value.trim();
+  const err = $("err"); err.style.display = "none";
+  if (!chips.length && !text && !audio) { err.textContent = "Scegli, scrivi o registra qualcosa prima di inviare."; err.style.display = "block"; return; }
+  $("sendbtn").disabled = true; $("backbtn").disabled = true; $("sending").style.display = "block";
+  const qid = cur.id;
+  try {
+    if (SAVE_URL) {
+      let url = "";
+      if (audio) { $("sendmsg").textContent = "Invio del vocale"; url = (await post({ type: "audio", qid, mime: audio.blob.type, data: await b64(audio.blob) })).url; }
+      $("sendmsg").textContent = "Invio della risposta";
+      await post({ type: "answer", qid, q: cur.q, chi: state.chi || "", chips, text, audio: url, secs: audio ? audio.secs : 0 });
+    } else {
+      await new Promise(r => setTimeout(r, 900));
+      if (!state.done.includes(qid)) state.done.push(qid);
+    }
+    ANSWERED.add(qid); delete state.drafts[qid]; delAudio(qid); save();
+    if (audio) URL.revokeObjectURL(audio.url); audio = null;
+    const next = QUESTIONS.find(q => !ANSWERED.has(q.id));
+    $("sent-msg").textContent = next ? "La risposta è arrivata. Vuoi passare alla prossima?" : "Hai risposto a tutte le domande. Quando ce ne saranno di nuove te lo scrivo su WhatsApp.";
+    $("nextbtn").textContent = next ? "Prossima domanda" : "Torna alla lista";
+    $("nextbtn").onclick = () => next ? openQ(next.id) : toList();
+    show("s-sent");
+  } catch (e) {
+    err.textContent = "Non sono riuscito a inviare. Controlla la connessione e riprova: la risposta è ancora qui.";
+    err.style.display = "block";
+  } finally {
+    $("sending").style.display = "none"; $("sendbtn").disabled = false; $("backbtn").disabled = false;
+  }
+}
+
+if (!state.firstSeen) { state.firstSeen = new Date().toISOString().slice(0, 10); save(); }
+load();
+if (state.seen && state.chi) show("s-list"); else show("s-intro");
+</script>
+</body>
+</html>
